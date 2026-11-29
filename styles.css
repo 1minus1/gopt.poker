@@ -8,6 +8,41 @@ body {
   background: #fff;
 }
 
+.sobo-countdown {
+  align-items: center;
+  background: #fff000;
+  border-bottom: 2px solid #111;
+  border-top: 2px solid #111;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+}
+
+.sobo-countdown-copy, .sobo-countdown-clock {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+
+.sobo-countdown-link {
+  color: #111;
+  font-family: 'Cal Sans', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.sobo-countdown-copy span, .sobo-countdown-label { font-size: 0.82rem; }
+.sobo-countdown-clock [data-unit] { font-family: 'Cal Sans', sans-serif; font-size: 1rem; }
+.sobo-countdown-clock small { font-size: 0.67rem; }
+.sobo-countdown-clock i { color: #555; font-style: normal; margin: 0 0.08rem; }
+
+.sobo-countdown.is-active { background: #ff00f5; min-height: 3.5rem; }
+.sobo-countdown.is-active .sobo-countdown-link { font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: 0.01em; }
+
 [hidden] {
   display: none !important;
 }
@@ -884,6 +919,15 @@ body.wachs-modal-open {
 }
 
 @media (max-width: 768px) {
+  .sobo-countdown {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sobo-countdown-copy, .sobo-countdown-clock {
+    justify-content: flex-start;
+  }
+
   .logo {
     width: min(100px, 45vw);
     height: min(111px, 49.95vw);

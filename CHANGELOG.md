@@ -1,11 +1,40 @@
 # Changelog
 
+- Made general player assessments comparative: field ranks, normalized bracelet and point performance against appearance-weighted league benchmarks, and sample-size context.
+
+- Fixed broad player assessments failing on mixed performance/hosting columns. Added canonical combined player queries, deterministic assessment fields and sample-size qualifications, plus natural-language and combined-stat regressions.
+
+- Simplified Consult the Matrix for single-tournament nights: remaining players must win the tournament, eliminated players are out, and a sole survivor has clinched. Multi-tournament analysis is unchanged.
+
+- Raised ChatGOPT’s daily per-IP question limit from 25 to 50, retaining existing daily counters and other limits.
+
+- Fixed derived point averages being answered as total-points lookups. Calculation routing now has a required planner flag and a server guard; added Screech average/paraphrase and direct-total/scope controls.
+
 This site uses semantic versioning. Public shorthand can use `vMAJOR.MINOR`, so
 `1.0.0` is the `v1.0` release shared with the group.
 
 ## Unreleased - 2026-10-06
 
+### Added
+
+- ChatGOPT standings accuracy suite with expected answers captured from every
+  season and All Time, independent JS/PHP parity checks, bounded private live
+  tests, per-question token accounting, and a six-question smoke-test default.
+
+- ChatGOPT page with GOPT-only question routing, published rules, current-history
+  calculations and bounded finish-order scenarios; private OpenAI configuration,
+  IP quotas, daily/monthly token caps, and an output scope check.
+
 ### Changed
+
+- Direct standings answers now use validated server table queries and exact
+  server-rendered values. Added authoritative per-season exports, guards against
+  guessed player filters and dropped seasons, canonical host names, percentage
+  denominators, and explicit mixed-topic rejection before query planning.
+
+- Added composable, read-only ChatGOPT analysis tools for complete-history
+  calendar groupings, leaderboards, rates and averages with ties and denominators.
+  Removed its navigation links and added noindex while it is being evaluated.
 
 - Prevented hiding delta-locked dates in the UI and API. Previously hidden locked
   dates are shown, and locking a hidden date reveals it without changing responses.
@@ -151,3 +180,19 @@ the `1.1.1` patch.
 
 - Shared with the GOPT group as `v1.0`.
 - Reception: they loved it.
+
+- ChatGOPT now executes custom GOPT history analyses in a network-disabled hosted Python sandbox, with a lossless complete-history export and authoritative nightly scoring. Navigation remains hidden.
+
+- ChatGOPT now receives all front-page All Time data, including nightly hosts, host statistics, season crowns/balance, major summaries and matrix projection accuracy. Site question/token quotas are disabled by request; the separate $5 provider billing cap remains.
+
+- ChatGOPT defaults wins and win rates to night bracelets. Individual tournament wins are shown only when explicitly requested.
+
+- ChatGOPT allows Miley Cyrus questions with sourced web answers while continuing to reject other unrelated topics.
+
+- ChatGOPT reads this browser’s saved Record draft for in-progress night bracelet contention, clinching and required finishing-order questions, using exact final-tournament rank matching and conservative bounds for large multi-tournament searches.
+
+- Corrected ChatGOPT analysis identity ambiguity: player summaries are now keyed by name, with explicit hosting count cross-checks against full nightly history.
+
+- Added prominent Consult the Matrix action during Record nights, automatically opening a bracelet scenario summary with per-contender conditions.
+
+- Record events now sync through one server-side recorder lock. All visitors see live progress and may consult bracelet scenarios; admins can take over or end recording. ChatGOPT reads the shared event directly and shows Consult the Matrix while active.
