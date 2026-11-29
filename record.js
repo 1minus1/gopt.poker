@@ -17,11 +17,16 @@ const state = {
 };
 
 const DRAFT_STORAGE_KEY = 'gopt.recordDraft.v1';
+const RECORDER_STORAGE_KEY = 'gopt.liveRecorder.v1';
+let liveEvent = null, liveReady = false, liveApplying = false, liveDirty = false, liveSaving = null, liveSaveTimer = null;
+let recorderToken = '';
+try { recorderToken = localStorage.getItem(RECORDER_STORAGE_KEY) || ''; } catch {}
 
 const els = {
   addPlayer: document.getElementById('add-player'),
   buyIn: document.getElementById('buy-in'),
   clearPlayers: document.getElementById('clear-players'),
+  consultMatrix: document.getElementById('consult-matrix'),
   downloadHistory: document.getElementById('download-history'),
   editDetails: document.getElementById('edit-details'),
   finishNight: document.getElementById('finish-night'),
@@ -92,6 +97,7 @@ function getRecordScreen() {
 }
 
 function saveDraft() {
+  if (liveApplying || (liveEvent && !liveEvent.can_edit)) return false;
   if (els.message.querySelector('.draft-message-actions')) {
     clearMessage();
   }
@@ -112,8 +118,11 @@ function saveDraft() {
   try {
     localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
     state.draftActive = true;
+    if (liveEvent?.can_edit && state.details) { liveDirty = true; clearTimeout(liveSaveTimer); liveSaveTimer = setTimeout(() => flushLiveRecording().catch(() => {}), 250); }
+    return true;
   } catch {
     showMessage('Draft autosave is not available in this browser.', 'error');
+    return false;
   }
 }
 
@@ -583,6 +592,7 @@ function renderTournaments() {
 
     els.tournamentPanels.appendChild(panel);
   });
+  enforceLiveAccess();
 }
 
 function placePlayer(tournamentIndex, player) {
@@ -643,7 +653,7 @@ function updateFinishState() {
   })
     .filter(tournament => tournament.remaining > 0);
 
-  els.finishNight.disabled = !allTournamentsComplete();
+  els.finishNight.disabled = !allTournamentsComplete() || !liveEvent?.can_edit;
   els.finishStatus.textContent = incomplete.length
     ? incomplete.map(tournament => `Tournament ${tournament.index}: ${tournament.remaining} remaining`).join(' | ')
     : 'All tournaments are complete.';
@@ -845,7 +855,12 @@ function showDraftRestorePrompt(draft) {
   const resume = document.createElement('button');
   resume.type = 'button';
   resume.textContent = 'Resume Draft';
-  resume.addEventListener('click', () => restoreDraft(draft));
+  resume.addEventListener('click', async () => {
+    try {
+      if (draft.details) applyLiveRecording(await liveRecordRequest('start', {draft:liveDraftSnapshot(draft.details,draft.tournaments)}));
+      else restoreDraft(draft);
+    } catch(error) { showMessage(error.message,'error'); await refreshLiveRecording(true).catch(()=>{}); }
+  });
 
   const discard = document.createElement('button');
   discard.type = 'button';
@@ -868,6 +883,9 @@ function downloadGeneratedFile() {
 async function createServerHistoryVersion(event) {
   event.preventDefault();
   clearMessage();
+  await flushLiveRecording();
+  await refreshLiveRecording();
+  if (!liveEvent?.can_edit) throw new Error('Only the active recorder can upload this event from Record.');
 
   if (!state.generatedText) {
     showMessage('Finish the night before creating a server data version.', 'error');
@@ -893,6 +911,9 @@ async function createServerHistoryVersion(event) {
     state.maxHistoryVersion = Math.max(state.maxHistoryVersion || createdVersion, createdVersion);
   }
   parseCurrentData(state.generatedText);
+  await flushLiveRecording();
+  await liveRecordRequest('complete');
+  liveEvent = null;
   clearSavedDraft();
   showMessage(`Current server data updated to version ${result.versionNumber}. The recorder is now using that version as its baseline.`, 'success');
 }
@@ -980,6 +1001,103 @@ async function fetchJson(endpoints) {
   throw lastError || new Error('Could not load JSON from the server.');
 }
 
+function liveDraftSnapshot(details = state.details, tournaments = state.tournaments) {
+  const date = new Date(details.timestamp * 1000);
+  return {date: `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`, savedAt:new Date().toISOString(), details, tournaments:tournaments.map(t=>({outOrder:[...t.outOrder]}))};
+}
+async function liveRecordRequest(action, extra = {}) {
+  const response = await fetch('api/live-record.php', {method:'POST', headers:{'Content-Type':'application/json','X-GOPT-Recorder':recorderToken}, body:JSON.stringify({action,event_id:liveEvent?.event_id,revision:liveEvent?.revision,...extra})});
+  const result = await response.json();
+  if (!response.ok) { const error = new Error(result.error || 'Could not save live recording.'); error.status = response.status; throw error; }
+  if (result.recorder_token) {
+    recorderToken = result.recorder_token;
+    try { localStorage.setItem(RECORDER_STORAGE_KEY, recorderToken); }
+    catch { showMessage('Recorder access cannot be saved in this browser. Keep this tab open; an admin can take over if needed.','error'); }
+    delete result.recorder_token;
+  }
+  return result;
+}
+function enforceLiveAccess() {
+  const editable = liveReady && (!liveEvent || liveEvent.can_edit);
+  els.setupForm.querySelectorAll('input,select,button').forEach(el=>el.disabled=!editable);
+  els.editDetails.disabled = !liveEvent?.can_edit || !liveReady;
+  els.unlockResults.disabled = !liveEvent?.can_edit || !liveReady;
+  els.tournamentPanels.querySelectorAll('button').forEach(el=>{
+    if (!editable) { if (el.dataset.liveDisabled === undefined) el.dataset.liveDisabled=String(el.disabled); el.disabled=true; }
+    else if (el.dataset.liveDisabled !== undefined) { el.disabled=el.dataset.liveDisabled==='true'; delete el.dataset.liveDisabled; }
+  });
+  els.tournamentPanels.querySelectorAll('[draggable]').forEach(el=>el.draggable=Boolean(editable));
+  els.replaceForm.querySelectorAll('input,button').forEach(el=>el.disabled=!liveEvent?.can_edit || !liveReady);
+  els.finishNight.disabled = !liveEvent?.can_edit || !liveReady || !allTournamentsComplete();
+  document.getElementById('live-record-manage').hidden = !liveEvent;
+}
+function applyLiveRecording(result) {
+  liveReady = true;
+  const previous = liveEvent;
+  liveEvent = result.active ? result : null;
+  liveApplying = true;
+  try {
+    if (liveEvent) {
+      // Keep the event's calendar date stable in every visitor's time zone.
+      state.details = {...result.draft.details, timestamp:new Date(`${result.draft.date}T12:00:00`).getTime()/1000};
+      state.tournaments = result.draft.tournaments.map(t=>({outOrder:[...t.outOrder]}));
+      state.selectedPlayers = new Set(state.details.roster);
+      setSeasonSelectValue(state.details.season); setHostSelectValue(state.details.host);
+      els.nightDatetime.value = result.draft.date;
+      els.majorSelect.value = state.details.isMajor ? 'YES' : 'NO';
+      setMajorNameSelectValue(state.details.majorName); els.buyIn.value = state.details.buyIn;
+      els.tournamentCount.value = state.details.tournamentCount; renderPlayers();
+      els.setupSection.hidden = true; els.rankingSection.hidden = false;
+      els.generatedSection.hidden = true; clearGeneratedFile();
+      updateLockedSummary(); renderTournaments(); updateFinishState();
+      if (els.message.querySelector('.draft-message-actions')) clearMessage();
+      document.getElementById('live-record-status').textContent = result.can_edit ? 'You are recording this event. Results are shared live with all visitors.' : 'Live event in progress. Another recorder is entering results; this view updates automatically.';
+    } else {
+      document.getElementById('live-record-status').textContent = 'No event is currently being recorded.';
+      if (previous) { state.details=null; state.tournaments=[]; state.draftActive=false; liveDirty=false; clearSavedDraft(); els.setupSection.hidden=false; els.rankingSection.hidden=true; els.generatedSection.hidden=true; clearGeneratedFile(); }
+    }
+  } finally { liveApplying=false; enforceLiveAccess(); }
+}
+async function refreshLiveRecording(force = false) {
+  try {
+    const response=await fetch('api/live-record.php',{cache:'no-store',headers:{'X-GOPT-Recorder':recorderToken}});
+    const result=await response.json(); if(!response.ok)throw new Error(result.error || 'Live recording is unavailable.');
+    if(force || result.active !== Boolean(liveEvent) || (result.active && (result.event_id !== liveEvent?.event_id || result.can_edit !== liveEvent?.can_edit || (result.revision !== liveEvent?.revision && !liveDirty && !liveSaving)))) applyLiveRecording(result);
+    else { liveReady=true; enforceLiveAccess(); }
+  } catch(error) { liveReady=false; enforceLiveAccess(); document.getElementById('live-record-status').textContent='Live status could not be refreshed. Editing is paused until the connection returns.'; throw error; }
+}
+async function flushLiveRecording() {
+  clearTimeout(liveSaveTimer);
+  if(liveSaving)await liveSaving;
+  if(!liveDirty)return;
+  if(!liveEvent?.can_edit)throw new Error('Another recorder holds this event.');
+  liveDirty=false;
+  liveSaving=(async()=>{
+    try {
+      const result=await liveRecordRequest('update',{draft:liveDraftSnapshot()});
+      liveEvent=result;liveReady=true;
+      document.getElementById('live-record-status').textContent='Live results saved. All visitors can see this progress.';
+    } catch(error) {
+      liveDirty=true;
+      if(error.status===403 || error.status===409){liveDirty=false;await refreshLiveRecording(true);showMessage(error.message,'error');}
+      else {liveReady=false;enforceLiveAccess();showMessage('Live save failed. Your changes are pending; keep this tab open while reconnecting.','error');}
+      throw error;
+    }
+  })();
+  try {await liveSaving;}finally{liveSaving=null;}
+  if(liveDirty)await flushLiveRecording();
+}
+document.getElementById('live-record-admin').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const action=event.submitter?.value;
+  if(action==='release' && !confirm('End this recording? Current progress will be archived, and another event can start.'))return;
+  try { const result=await liveRecordRequest(action,{username:document.getElementById('live-admin-username').value,password:document.getElementById('live-admin-password').value});liveDirty=false;applyLiveRecording(result);showMessage(action==='takeover'?'You have taken over recording.':'Recording ended.','success'); }
+  catch(error){showMessage(error.message,'error');await refreshLiveRecording(true).catch(()=>{});}
+  finally{document.getElementById('live-admin-password').value='';}
+});
+setInterval(async()=>{ if(!liveReady && !state.dataRows.length)return;try{if(liveDirty)await flushLiveRecording();await refreshLiveRecording();}catch{} },5000);
+window.addEventListener('focus',()=>refreshLiveRecording().catch(()=>{}));
+
 async function loadHistory() {
   const text = await fetchCurrentDataText();
   parseCurrentData(text);
@@ -992,7 +1110,8 @@ async function loadHistory() {
   updateHostFields();
   updateMajorFields();
   els.nightDatetime.value = localDateValue();
-  showDraftRestorePrompt(loadDraft());
+  await refreshLiveRecording(true);
+  if (!liveEvent) showDraftRestorePrompt(loadDraft());
 }
 
 els.seasonSelect.addEventListener('change', () => {
@@ -1047,12 +1166,16 @@ els.clearPlayers.addEventListener('click', () => {
   saveDraft();
 });
 
-els.setupForm.addEventListener('submit', event => {
+els.setupForm.addEventListener('submit', async event => {
   event.preventDefault();
   clearMessage();
 
   try {
-    lockDetails(getSetupDetails());
+    if (!liveReady || (liveEvent && !liveEvent.can_edit)) throw new Error('Wait for live recording status before starting.');
+    const details = getSetupDetails();
+    const draft = liveDraftSnapshot(details, Array.from({length:details.tournamentCount},()=>({outOrder:[]})));
+    const result = await liveRecordRequest(liveEvent ? 'update' : 'start', {draft});
+    applyLiveRecording(result);
   } catch (error) {
     showMessage(error.message, 'error');
   }
@@ -1064,6 +1187,13 @@ els.editDetails.addEventListener('click', () => {
   els.generatedSection.hidden = true;
   clearGeneratedFile();
   saveDraft();
+});
+
+els.consultMatrix.addEventListener('click', async () => {
+  const tab = window.open('about:blank', '_blank');
+  if (tab) tab.opener = null;
+  try { if (liveEvent?.can_edit) await flushLiveRecording(); if (tab) tab.location.replace('chat.html?consult=matrix&v=shared20261006'); else location.assign('chat.html?consult=matrix&v=shared20261006'); }
+  catch { if (tab) tab.close(); }
 });
 
 els.unlockResults.addEventListener('click', () => {
@@ -1142,8 +1272,8 @@ els.tournamentPanels.addEventListener('drop', event => {
 });
 
 els.finishNight.addEventListener('click', () => {
-  if (!allTournamentsComplete()) return;
-  refreshMaxHistoryVersion()
+  if (!liveEvent?.can_edit || !allTournamentsComplete()) return;
+  flushLiveRecording().then(() => refreshMaxHistoryVersion())
     .then(() => {
       const text = buildDataV2Text();
       setGeneratedFile(text);
@@ -1167,7 +1297,7 @@ loadHistory().catch(error => {
 });
 
 window.addEventListener('beforeunload', event => {
-  if (!state.draftActive) return;
+  if (!state.draftActive || (liveEvent && !liveDirty && !liveSaving)) return;
   event.preventDefault();
   event.returnValue = '';
 });
