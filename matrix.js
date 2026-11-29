@@ -92,9 +92,10 @@ function getEasternDateKey(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function isFutureMatrixDate(dateId) {
+function isOpenMatrixDate(dateId) {
   const normalized = normalizeDateValue(dateId);
-  return normalized && normalized > getEasternDateKey();
+  // Today (Eastern) is still open so players can respond on the event day.
+  return normalized && normalized >= getEasternDateKey();
 }
 
 function getDeltaLockedDateId(matrix) {
@@ -122,22 +123,22 @@ function getMatrixDateById(matrix, dateId) {
 function isMatrixEditable(matrix) {
   const lockedDateId = getDeltaLockedDateId(matrix);
   if (lockedDateId) {
-    return isFutureMatrixDate(lockedDateId);
+    return isOpenMatrixDate(lockedDateId);
   }
 
-  return matrixDateIds(matrix).some(dateId => isFutureMatrixDate(dateId));
+  return matrixDateIds(matrix).some(dateId => isOpenMatrixDate(dateId));
 }
 
 function isMatrixDateEditable(matrix, dateId) {
-  return isMatrixEditable(matrix) && isFutureMatrixDate(dateId);
+  return isMatrixEditable(matrix) && isOpenMatrixDate(dateId);
 }
 
 function getMatrixReadOnlyMessage(matrix) {
   const lockedDateId = getDeltaLockedDateId(matrix);
-  if (lockedDateId && !isFutureMatrixDate(lockedDateId)) {
-    return `This matrix is closed because ${formatMatrixDate(lockedDateId)} is today or in the past.`;
+  if (lockedDateId && !isOpenMatrixDate(lockedDateId)) {
+    return `This matrix is closed because ${formatMatrixDate(lockedDateId)} is in the past.`;
   }
-  if (!lockedDateId && !matrixDateIds(matrix).some(dateId => isFutureMatrixDate(dateId))) {
+  if (!lockedDateId && !matrixDateIds(matrix).some(dateId => isOpenMatrixDate(dateId))) {
     return 'This matrix is closed because all proposed dates are in the past.';
   }
   return '';
@@ -396,7 +397,7 @@ async function saveMatrixDeltaLock(matrixId, dateId) {
     if (dateId && getDeltaLockedDateId(matrix) && getDeltaLockedDateId(matrix) !== dateId) {
       throw new Error('Unlock the current date before locking another date.');
     }
-    if (dateId && !isFutureMatrixDate(dateId)) {
+    if (dateId && !isOpenMatrixDate(dateId)) {
       throw new Error('Past dates cannot be delta-locked.');
     }
     return {
@@ -596,7 +597,7 @@ function createMatrixTable(matrix, selectedPlayer) {
   (matrix.dates || []).forEach(date => {
     const dateId = date.id || date.date;
     const isLocked = lockedDateId === dateId;
-    const canChangeLock = matrixEditable && isFutureMatrixDate(dateId);
+    const canChangeLock = matrixEditable && isOpenMatrixDate(dateId);
     const th = document.createElement('th');
     th.className = isLocked ? 'matrix-delta-locked-date' : '';
     th.hidden = visibility.hiddenDateIds.includes(dateId);
@@ -895,11 +896,11 @@ els.createForm.addEventListener('submit', event => {
       resetCreateForm();
       renderMatrices();
       const today = getEasternDateKey();
-      const pastCount = dates.filter(date => date <= today).length;
+      const pastCount = dates.filter(date => date < today).length;
       if (pastCount === dates.length) {
-        showMessage('Matrix created, but it will not be editable because every proposed date is today or in the past.', 'success');
+        showMessage('Matrix created, but it will not be editable because every proposed date is in the past.', 'success');
       } else if (pastCount) {
-        showMessage('Matrix created. Proposed dates that are today or in the past will not be editable.', 'success');
+        showMessage('Matrix created. Proposed dates in the past will not be editable.', 'success');
       } else {
         showMessage('Matrix created.', 'success');
       }
