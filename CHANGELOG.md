@@ -1,5 +1,7 @@
 # Changelog
 
+- Matrices now stay open on the event day (Eastern time): players can respond, delta-lock and create matrices for today. Dates close the day after (issue #7).
+
 - Made general player assessments comparative: field ranks, normalized bracelet and point performance against appearance-weighted league benchmarks, and sample-size context.
 
 - Fixed broad player assessments failing on mixed performance/hosting columns. Added canonical combined player queries, deterministic assessment fields and sample-size qualifications, plus natural-language and combined-stat regressions.
