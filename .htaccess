@@ -1,4 +1,6 @@
+DirectoryIndex chat.html index.html
 RewriteEngine On
+RewriteRule ^api/chat$ api/chat.php [L]
 <Files ".admin.local.php">
   Require all denied
 </Files>

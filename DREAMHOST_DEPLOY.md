@@ -238,3 +238,10 @@ Validation: run the existing Matrix page, migration and HTTP tests plus
 `php tools/test-matrix-visibility.php` and `node tools/test-matrix-visibility.js`.
 Browser verification should cover hiding to one column, hiding players, restoring
 all, persisted visibility on reload, and unsaved drafts surviving hide/restore.
+
+## ChatGOPT configuration
+
+Deploy includes `chat.html`, `chat.css`, `chat.js`, and the chat PHP endpoints.
+Keep `gopt-chat-config.php` and `gopt-chat-store/` beside the domain directory,
+outside its web root. See [CHATGOPT.md](CHATGOPT.md). The loader can also use
+`OPENAI_API_KEY`; the browser never receives that credential.

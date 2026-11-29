@@ -2,7 +2,14 @@
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+if ($path === '/') {
+    header('Content-Type: text/html; charset=UTF-8');
+    readfile(__DIR__ . '/chat.html');
+    return true;
+}
+
 $routes = [
+    '/api/chat' => '/api/chat.php',
     '/api/history/current' => '/api/history-current.php',
     '/api/history/versions' => '/api/history-versions.php',
     '/api/history/versions.zip' => '/api/history-versions-zip.php',

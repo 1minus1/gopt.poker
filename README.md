@@ -52,3 +52,10 @@ Local-only cleanup already applied:
 - Logo references point at `assets/logo.GIF` instead of hotlinking `scottzero.co`.
 - `styles.css` is a small real stylesheet; the production `styles.css` URL currently returns a 404 page.
 - The Rules page has valid closing HTML and uses the local payout memo PDF.
+
+## ChatGOPT
+
+ChatGOPT is the default landing page and the left-most site-navigation link.
+The chat introduction links to the launch keynote; Standings remain at `index.html`. It uses sandboxed Python for custom full-history data manipulations and published GOPT rules.
+See [CHATGOPT.md](CHATGOPT.md) for private OpenAI configuration, usage limits,
+calculation boundaries, and tests.

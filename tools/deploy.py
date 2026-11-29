@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ('index.html', 'record.html', 'matrix.html', 'upload.html', 'rules.html',
+PAGES = ('chat.html', 'index.html', 'record.html', 'matrix.html', 'upload.html', 'rules.html',
          'technote.html', 'data.html', '.htaccess', 'VERSION')
 SKIP = {'.DS_Store', '.git', '.history-store', '.history-backups', 'nightsummaries'}
 

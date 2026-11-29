@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGOPT</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Cal+Sans:wght@400;700&family=Roboto+Serif:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=matrix-delta-lock-20260516" />
+  <link rel="stylesheet" href="chat.css?v=nav-gear-20261006" />
+  <script src="sobo-countdown.js?v=20261004b" defer></script>
+  <script src="chat.js?v=no-toolbar-20261006" defer></script>
+</head>
+<body>
+  <header style="text-align: center;">
+    <img src="assets/logo.GIF" alt="GOPT Logo" class="logo" />
+    <nav aria-label="Main navigation" style="background-color: black; padding: 0.5em;">
+      <a href="chat.html" aria-current="page" style="color: white; text-decoration: none; margin: 0 1em; font-weight: bold;">ChatGOPT</a>
+      <a href="index.html" style="color: white; text-decoration: none; margin: 0 1em;">Standings</a>
+      <a href="record.html" style="color: white; text-decoration: none; margin: 0 1em;">Record</a>
+      <a href="matrix.html" style="color: white; text-decoration: none; margin: 0 1em;">Matrix</a>
+      <a href="rules.html" style="color: white; text-decoration: none; margin: 0 1em;">Rules</a>
+      <a href="upload.html" class="chat-admin-link" aria-label="Admin" title="Admin" style="color: white; text-decoration: none; margin: 0 1em;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 3-.5 2.3-1.6.9-2.3-.7-2.5 4.3 1.8 1.6v1.8l-1.8 1.6 2.5 4.3 2.3-.7 1.6.9.5 2.3h5l.5-2.3 1.6-.9 2.3.7 2.5-4.3-1.8-1.6v-1.8l1.8-1.6-2.5-4.3-2.3.7-1.6-.9-.5-2.3z"/><circle cx="12" cy="12" r="3"/></svg></a>
+    </nav>
+  </header>
+  <main class="chat-page">
+    <div class="chat-heading"><p class="chat-eyebrow">THE GOPT RECORD BOOK, IN CONVERSATION</p><h1>ChatGOPT</h1>
+      <p>Ask about game history, standings, what-if finishes, GOPT rules, and Miley Cyrus.</p>
+      <p class="chat-keynote"><a href="https://youtu.be/uak495cc4Qc" target="_blank" rel="noopener noreferrer">Watch the ChatGOPT keynote ↗</a></p></div>
+    <section class="chat-shell" aria-label="ChatGOPT conversation">
+      <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages"></div>
+      <h2 class="chat-prompts-heading">Example Prompts</h2>
+      <div class="chat-suggestions" aria-label="Suggested questions">
+        <button type="button" data-question="Who has the most GOPT bracelets of all time?">Most bracelets?</button>
+        <button type="button" data-question="Compare Coach and Moe head-to-head across all GOPT nights.">Coach vs. Moe</button>
+        <button type="button" data-question="What do the GOPT rules say about bounties?">Bounty rules</button>
+      </div>
+      <button id="chat-consult-matrix" type="button" hidden style="width:calc(100% - 2.4rem);min-height:3rem;margin:0 1.2rem;background:#fff000;font-weight:700">Consult the Matrix</button>
+      <p id="chat-record-draft" class="chat-note" hidden></p>
+      <form id="chat-form">
+        <label for="chat-question">Your question</label>
+        <div class="chat-compose"><textarea id="chat-question" rows="3" maxlength="1800" required placeholder="What would you like to know?" aria-describedby="chat-note"></textarea><button id="chat-send" type="submit" disabled>Ask ChatGOPT</button></div>
+        <p id="chat-status" role="status">Checking availability…</p>
+      </form>
+    </section>
+    <p id="chat-note" class="chat-note">GOPT answers use the current game history and published rules. An active event’s shared Record status is included with each question for live bracelet calculations. Miley Cyrus answers use web sources. AI can make mistakes; check the linked sources. Questions are sent to OpenAI. This chat stays in memory in this tab and clears when you reload.</p>
+    <noscript><p>Enable JavaScript to use ChatGOPT.</p></noscript>
+  </main>
+  <script src="wachs-action.js"></script>
+</body>
+</html>
