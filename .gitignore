@@ -11,3 +11,13 @@ gopt-matrix-store/
 ~$*.xls
 ~$*.xlsx
 !files/GOPTpayouttechnote.pdf
+
+# Local-only: runtime stores, private configs, backups, personal data
+gopt-*-store/
+gopt-chat-config.php
+rules-backup-*.html
+rules-before-*.html
+rules-prototype-*.html
+files/nightsummaries/
+/GOPTpayouttechnote.pdf
+MIGRATION_NOTES.md
