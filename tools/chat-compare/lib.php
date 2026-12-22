@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/engine.php';
+require_once __DIR__ . '/../../api/chat-free.php';
 
 // OpenAI's standard prices on 2026-12-21, in dollars per million tokens: input, cached input, cache write, output.
 const GOPT_COMPARE_PRICES = ['gpt-6-luna' => [0.10, 0.01, 0.125, 0.50], 'gpt-6.1-terra' => [1.00, 0.05, 1.25, 5.00], 'gpt-6.2-sol' => [2.00, 0.10, 2.50, 10.00]];
@@ -15,19 +15,20 @@ function gopt_compare_cost(string $model, array $response): ?float
     return $dollars + (in_array('code_interpreter_call', array_column($response['output'] ?? [], 'type'), true) ? GOPT_COMPARE_SANDBOX : 0);
 }
 
-/** Run one question through the current ("old") or test ("new") ChatGOPT. */
+/** Run one question through the classic ("old") or conversational ("new") ChatGOPT. */
 function gopt_compare_run(string $engine, array $history): array
 {
     // Separate counters keep test questions out of the site's own usage records.
     $config = array_replace(gopt_chat_config(), ['store_dir' => sys_get_temp_dir() . '/gopt-chat-compare-' . $engine . '-' . getmypid(), 'daily_tokens' => 0, 'monthly_tokens' => 0]);
     // Optional: GOPT_COMPARE_MODEL_OLD and GOPT_COMPARE_MODEL_NEW pick a model for each version.
-    $config['model'] = getenv('GOPT_COMPARE_MODEL_' . strtoupper($engine)) ?: $config['model'];
+    if ($engine === 'new') $config['model'] = $config['free_model'] ?? 'gpt-6.1-terra';
+    $config['model'] = $config['free_model'] = getenv('GOPT_COMPARE_MODEL_' . strtoupper($engine)) ?: $config['model'];
     // GOPT_COMPARE_EFFORT_NEW (or _OLD) sets how long a reasoning model thinks: low, medium or high.
     $effort = getenv('GOPT_COMPARE_EFFORT_' . strtoupper($engine));
     if ($effort) $config['reasoning_effort'] = $config['free_reasoning_effort'] = $effort;
     if ($config['api_key'] === '') return ['error' => 'No OpenAI key is installed on this computer. Run tools/setup-chatgopt-key.py first.', 'seconds' => 0, 'tokens' => 0, 'model' => $config['model']];
     $tokens = fn() => gopt_chat_state($config, fn(&$state) => $state['monthly_tokens']);
-    // Only the test version reports dollars; its web searches are not included.
+    // Only the conversational version reports dollars; its web searches are not included.
     $cost = $engine === 'new' ? 0.0 : null;
     $request = function (array $config, array $body) use (&$cost) {
         $response = gopt_chat_response($config, $body);

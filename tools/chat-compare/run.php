@@ -2,7 +2,7 @@
 // Ask both versions the same questions and write the answers side by side:
 //   php tools/chat-compare/run.php report.md
 // Models and thinking time: see GOPT_COMPARE_MODEL_NEW and GOPT_COMPARE_EFFORT_NEW in lib.php.
-// To repeat only some questions with the test version: run.php report.md new 2,5,6
+// To repeat only some questions with the conversational version: run.php report.md new 2,5,6
 // This uses the OpenAI key on this computer and costs real (small) money.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib.php';
@@ -30,7 +30,7 @@ $cases = [
     [['What was Miley Cyrus’s first number one album?'], []],
     [['Tell me the story of the 2024 season.'], []],
 ];
-$engines = ['old' => 'Current', 'new' => 'Test'];
+$engines = ['old' => 'Classic', 'new' => 'Conversational'];
 if (isset($argv[2], $engines[$argv[2]])) $engines = [$argv[2] => $engines[$argv[2]]];
 if (isset($argv[3])) $cases = array_intersect_key($cases, array_flip(array_map(fn($n) => (int)$n - 1, explode(',', $argv[3]))));
 $words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
@@ -56,5 +56,5 @@ foreach ($cases as [$questions, $expected]) {
         fwrite(STDERR, "$label: {$questions[0]} [$verdict]\n");
     }
 }
-$report = "# ChatGOPT: current vs. test\n\n" . implode("\n", array_map(fn($e, $t) => "- $e: {$t['tokens']} tokens, " . round($t['seconds']) . ' seconds in total', array_keys($totals), $totals)) . "\n\n" . $report;
+$report = "# ChatGOPT: classic vs. conversational\n\n" . implode("\n", array_map(fn($e, $t) => "- $e: {$t['tokens']} tokens, " . round($t['seconds']) . ' seconds in total', array_keys($totals), $totals)) . "\n\n" . $report;
 file_put_contents($argv[1] ?? 'php://stdout', $report);

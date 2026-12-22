@@ -1,5 +1,5 @@
 <?php
-// Free check of the test version's data and tool flow; makes no AI calls.
+// Free check of the conversational version's data and tool flow; makes no AI calls.
 require __DIR__ . '/chat-compare/lib.php';
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 $root = sys_get_temp_dir() . '/gopt-compare-test-' . bin2hex(random_bytes(8));
@@ -22,13 +22,13 @@ try {
     $ask = fn($text) => [['role' => 'user', 'content' => $text]];
     $say = fn($text) => ['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $text]]]]];
     $call = fn($name) => ['output' => [['type' => 'function_call', 'name' => $name, 'arguments' => '{}']]];
-    $config = array_replace(gopt_chat_config(), ['model' => 'gpt-6-luna']);
+    $config = array_replace(gopt_chat_config(), ['api_key' => '']);
     $requests = [];
-    $play = function (array $replies) use (&$requests) { $requests = []; return function ($c, $r) use (&$requests, &$replies) { $requests[] = $r; return array_shift($replies); }; };
+    $play = function (array $replies) use (&$requests) { $requests = []; return function ($c, $r) use (&$requests, &$replies) { $requests[] = $r + ['config' => $c]; return array_shift($replies); }; };
 
     $result = gopt_free_answer($config, $ask('Who is best?'), $play([$say('**Siri**, for me.')]));
     check($result['answer'] === 'Siri, for me.' && !$result['used_python'] && count($requests) === 1, 'Simple answers take one call');
-    check($requests[0]['reasoning'] === ['effort' => 'medium'] && !in_array('code_interpreter', array_column($requests[0]['tools'], 'type'), true), 'No sandbox unless asked for');
+    check($requests[0]['config']['model'] === 'gpt-6.1-terra' && $requests[0]['config']['reasoning_effort'] === 'low' && !in_array('code_interpreter', array_column($requests[0]['tools'], 'type'), true), 'No sandbox unless asked for');
 
     $result = gopt_free_answer($config, $ask('Longest streak?'), $play([$call('run_python'), $say('Four.')]));
     check($result['used_python'] && $requests[1]['tools'][0]['type'] === 'code_interpreter' && $requests[0]['instructions'] === $requests[1]['instructions'], 'Python on request');
@@ -44,8 +44,8 @@ try {
     $result = gopt_free_answer($config, $ask('Bracelets and weather?'), $play([$call('search_miley'), $say('31.')]), $broken);
     check($result['answer'] === '31.', 'A failed web search does not lose the answer');
 
-    $result = gopt_free_answer(array_replace($config, ['model' => 'gpt-4.1-mini']), $ask('Long'), $play([$say(str_repeat('é', 5000))]));
-    check(!isset($requests[0]['reasoning']) && strlen($result['answer']) <= 7000 && mb_check_encoding($result['answer'], 'UTF-8'), 'Older models and long answers');
+    $result = gopt_free_answer($config, $ask('Long'), $play([$say(str_repeat('é', 5000))]));
+    check(strlen($result['answer']) <= 7000 && mb_check_encoding($result['answer'], 'UTF-8'), 'Long answers are shortened');
     $usage = ['usage' => ['input_tokens' => 100000, 'output_tokens' => 1000, 'input_tokens_details' => ['cached_tokens' => 90000]], 'output' => [['type' => 'code_interpreter_call']]];
     check(abs(gopt_compare_cost('gpt-6-luna', $usage) - 0.0324) < 1e-9, 'Cost of a cached question that ran Python');
     echo 'PASS: record book matches official totals, tool flow, answer limits. Record book is ' . number_format(strlen($book)) . " bytes.\n";

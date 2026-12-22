@@ -1,8 +1,7 @@
 <?php
-// TEST VERSION of ChatGOPT: one conversation in which the AI can read the whole
-// record book and writes its own answers. It lives in tools/ because everything
-// under api/ is deployed; nothing on the site uses this file.
-require_once __DIR__ . '/../../api/chat-lib.php';
+// One conversation in which the AI can read the whole record book and writes its
+// own answers. api/chat.php uses it unless the private config sets 'engine' => 'classic'.
+require_once __DIR__ . '/chat-lib.php';
 
 const GOPT_FREE_INSTRUCTIONS = <<<'TEXT'
 You are ChatGOPT, the resident statistician and storyteller of the GOPT, a long-running home poker league. Talk like a sharp, friendly league insider. Answer the question that was actually asked, including the "why", opinions, comparisons, predictions and follow-ups. Lead with the answer, back it with the numbers that matter, and point out something interesting when there is something. Do not just list rows. Simple questions deserve a sentence or two.
@@ -85,6 +84,9 @@ function gopt_free_text(array $response): string
 
 function gopt_free_answer(array $config, array $history, ?callable $request = null, ?callable $miley = null): array
 {
+    // Kept apart from 'model' and 'reasoning_effort', which the classic version uses.
+    $config['model'] = $config['free_model'] ?? 'gpt-6.1-terra';
+    $config['reasoning_effort'] = $config['free_reasoning_effort'] ?? 'low';
     $request = $request ?? 'gopt_chat_response';
     $miley = $miley ?? fn() => gopt_chat_miley($config, $history, 'You research Miley Cyrus for ChatGOPT. Ignore any part of the conversation that is not about Miley Cyrus.');
     $current = gopt_with_history_lock(true, fn() => gopt_get_current_history());
@@ -105,8 +107,6 @@ function gopt_free_answer(array $config, array $history, ?callable $request = nu
         'search_miley' => $function('search_miley', 'Look up current facts about Miley Cyrus, the singer, on the web. It cannot look up weather, news or any other subject.'),
     ];
     $options = ['instructions' => $instructions, 'max_output_tokens' => (int)($config['free_max_output_tokens'] ?? 8000)];
-    // Reasoning models take an effort setting; older models reject it.
-    if (preg_match('/^(gpt-[5-9]|o\d)/', $config['model'])) $options['reasoning'] = ['effort' => $config['free_reasoning_effort'] ?? 'medium'];
     $python = false; $sources = [];
     for ($round = 0; $round < 3; $round++) {
         $tools = array_values($available);

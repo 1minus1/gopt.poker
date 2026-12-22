@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/chat-lib.php';
+require_once __DIR__ . '/chat-free.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -32,7 +32,10 @@ try {
     // The server snapshot is authoritative; a visitor cannot replace live results.
     $recordDraft = null;
     gopt_chat_admit($config, $ip); $admitted = true;
-    $result = gopt_chat_answer($config, $history, null, null, $recordDraft, ($body['record_summary'] ?? false) === true);
+    // Consult the Matrix keeps its exact, server-computed answer.
+    $summary = ($body['record_summary'] ?? false) === true;
+    $classic = ($config['engine'] ?? 'free') === 'classic' || $summary || gopt_chat_matrix_command($history[count($history) - 1]['content']);
+    $result = $classic ? gopt_chat_answer($config, $history, null, null, $recordDraft, $summary) : gopt_free_answer($config, $history);
     gopt_send_json(200, $result);
 } catch (Throwable $error) {
     $status = $error instanceof GoptHistoryException ? $error->statusCode : 503;
