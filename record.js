@@ -24,7 +24,6 @@ try { recorderToken = localStorage.getItem(RECORDER_STORAGE_KEY) || ''; } catch 
 
 const els = {
   addPlayer: document.getElementById('add-player'),
-  buyIn: document.getElementById('buy-in'),
   clearPlayers: document.getElementById('clear-players'),
   consultMatrix: document.getElementById('consult-matrix'),
   downloadHistory: document.getElementById('download-history'),
@@ -74,7 +73,6 @@ function clearMessage() {
 
 function getSetupDraft() {
   return {
-    buyIn: els.buyIn.value,
     hostSelect: els.hostSelect.value,
     majorSelect: els.majorSelect.value,
     majorNameSelect: els.majorNameSelect.value,
@@ -468,7 +466,6 @@ function getSetupDetails() {
   const isMajor = els.majorSelect.value === 'YES';
   const majorName = getSelectedMajorName(isMajor);
   const tournamentCount = Number(els.tournamentCount.value);
-  const buyIn = Number(els.buyIn.value);
   const timestamp = timestampFromDateInput(els.nightDatetime.value);
   const roster = Array.from(state.selectedPlayers).sort((a, b) => a.localeCompare(b));
 
@@ -476,7 +473,6 @@ function getSetupDetails() {
   if (!host) throw new Error('Choose or enter a host.');
   if (isMajor && !majorName) throw new Error('Name the major.');
   if (!Number.isInteger(tournamentCount) || tournamentCount < 1) throw new Error('Tournament count must be at least 1.');
-  if (!Number.isFinite(buyIn) || buyIn <= 0) throw new Error('Buy-in must be greater than 0.');
   if (!Number.isInteger(timestamp) || timestamp <= 0) throw new Error('Choose a valid night date.');
   if (roster.length < 2) throw new Error('Select at least two players.');
 
@@ -491,12 +487,11 @@ function getSetupDetails() {
   }
 
   return {
-    buyIn,
     host,
     isMajor,
     league: 'GOPT',
     majorName,
-    pointsAtStake: buyIn * (isMajor ? 2 : 1),
+    pointsAtStake: 20 * (isMajor ? 2 : 1),
     roster,
     season,
     timestamp,
@@ -806,7 +801,6 @@ function restoreDraft(draft) {
   setMajorNameSelectValue(setup.majorNameSelect || setup.majorName);
   els.newMajorNameInput.value = setup.newMajorName || '';
   els.newPlayerInput.value = setup.newPlayerInput || '';
-  els.buyIn.value = setup.buyIn || '20';
   els.tournamentCount.value = setup.tournamentCount || els.tournamentCount.value;
   updateSeasonFields();
   updateHostFields();
@@ -1045,7 +1039,7 @@ function applyLiveRecording(result) {
       setSeasonSelectValue(state.details.season); setHostSelectValue(state.details.host);
       els.nightDatetime.value = result.draft.date;
       els.majorSelect.value = state.details.isMajor ? 'YES' : 'NO';
-      setMajorNameSelectValue(state.details.majorName); els.buyIn.value = state.details.buyIn;
+      setMajorNameSelectValue(state.details.majorName);
       els.tournamentCount.value = state.details.tournamentCount; renderPlayers();
       els.setupSection.hidden = true; els.rankingSection.hidden = false;
       els.generatedSection.hidden = true; clearGeneratedFile();
@@ -1134,9 +1128,6 @@ els.majorNameSelect.addEventListener('change', () => {
   saveDraft();
 });
 els.newMajorNameInput.addEventListener('input', saveDraft);
-els.buyIn.addEventListener('input', () => {
-  saveDraft();
-});
 els.tournamentCount.addEventListener('input', () => {
   state.tournamentCountTouched = true;
   saveDraft();

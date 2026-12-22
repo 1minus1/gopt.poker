@@ -1,5 +1,7 @@
 # Changelog
 
+- The Record page no longer asks for a buy-in; points at stake are always 20, or 40 for a major.
+
 - Matrices now stay open on the event day (Eastern time): players can respond, delta-lock and create matrices for today. Dates close the day after (issue #7).
 
 - ChatGOPT now answers as one conversation: it reads the full record book, explains and gives opinions, and skips off-topic parts instead of refusing. It runs on `gpt-6.1-terra`; `'engine' => 'classic'` in the private config restores the previous version.
