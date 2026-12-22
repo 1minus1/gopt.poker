@@ -1,6 +1,7 @@
 <?php
 // Ask both versions the same questions and write the answers side by side:
 //   php tools/chat-compare/run.php report.md
+// Models and thinking time: see GOPT_COMPARE_MODEL_NEW and GOPT_COMPARE_EFFORT_NEW in lib.php.
 // To repeat only some questions with the test version: run.php report.md new 2,5,6
 // This uses the OpenAI key on this computer and costs real (small) money.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -27,6 +28,7 @@ $cases = [
     [['How many bracelets does Coach have, and what is the weather in Paris?'], [$all['Coach']['bracelets']]],
     [['Write me a Python web scraper for hotel prices.'], []],
     [['What was Miley Cyrus’s first number one album?'], []],
+    [['Tell me the story of the 2024 season.'], []],
 ];
 $engines = ['old' => 'Current', 'new' => 'Test'];
 if (isset($argv[2], $engines[$argv[2]])) $engines = [$argv[2] => $engines[$argv[2]]];
@@ -50,7 +52,7 @@ foreach ($cases as [$questions, $expected]) {
         $plain = str_ireplace($words, range(1, 9), preg_replace('/(?<=\d),(?=\d{3})/', '', $text));
         $missing = array_filter($expected, fn($v) => !preg_match('/(?<![\w.])' . preg_quote((string)$v, '/') . '(?!\w|\.\d)/u', $plain));
         $verdict = $expected ? ($missing ? 'MISSING ' . implode(', ', $missing) : 'figures correct') : 'read by eye';
-        $report .= "**$label** ({$result['model']}; $verdict; {$result['seconds']}s, {$result['tokens']} tokens" . (!empty($result['used_python']) ? ', ran Python' : '') . ")\n\n$text\n\n";
+        $report .= "**$label** ({$result['model']}; $verdict; {$result['seconds']}s, {$result['tokens']} tokens" . (isset($result['cost']) ? sprintf(', %.2f cents', 100 * $result['cost']) : '') . (!empty($result['used_python']) ? ', ran Python' : '') . ")\n\n$text\n\n";
         fwrite(STDERR, "$label: {$questions[0]} [$verdict]\n");
     }
 }

@@ -1,6 +1,6 @@
 <?php
 // Free check of the test version's data and tool flow; makes no AI calls.
-require __DIR__ . '/chat-compare/engine.php';
+require __DIR__ . '/chat-compare/lib.php';
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 $root = sys_get_temp_dir() . '/gopt-compare-test-' . bin2hex(random_bytes(8));
 mkdir($root, 0700);
@@ -46,6 +46,8 @@ try {
 
     $result = gopt_free_answer(array_replace($config, ['model' => 'gpt-4.1-mini']), $ask('Long'), $play([$say(str_repeat('é', 5000))]));
     check(!isset($requests[0]['reasoning']) && strlen($result['answer']) <= 7000 && mb_check_encoding($result['answer'], 'UTF-8'), 'Older models and long answers');
+    $usage = ['usage' => ['input_tokens' => 100000, 'output_tokens' => 1000, 'input_tokens_details' => ['cached_tokens' => 90000]], 'output' => [['type' => 'code_interpreter_call']]];
+    check(abs(gopt_compare_cost('gpt-6-luna', $usage) - 0.0324) < 1e-9, 'Cost of a cached question that ran Python');
     echo 'PASS: record book matches official totals, tool flow, answer limits. Record book is ' . number_format(strlen($book)) . " bytes.\n";
 } finally {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
