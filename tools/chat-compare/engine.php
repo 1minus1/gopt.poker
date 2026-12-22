@@ -49,10 +49,10 @@ function gopt_free_record_book(array $data, string $rules): string
     $pct = fn($v) => $v === null ? 'n/a' : number_format(100 * $v, 1) . '%';
     $num = fn($v) => number_format($v, 2, '.', '');
     $out = "ALL-TIME OFFICIAL STANDINGS\n"
-        . "player | points | night bracelets | of which major | season crowns | balance | nights attended | majors attended | bracelet win rate | nights hosted | won as host | host win rate | last hosted | nights since hosting | attendance projection accuracy (accurate/checks)\n";
+        . "player | points | rank by points | night bracelets | of which major | season crowns | balance | nights attended | majors attended | bracelet win rate | nights hosted | won as host | host win rate | last hosted | nights since hosting | attendance projection accuracy (accurate/checks)\n";
     $players = array_filter($data['all_time'], fn($s) => isset($s['points']));
     uasort($players, fn($a, $b) => ($b['bracelets'] <=> $a['bracelets']) ?: ($b['points'] <=> $a['points']));
-    foreach ($players as $s) $out .= implode(' | ', [$s['player'], $num($s['points']), $s['bracelets'], $s['major_bracelets'], $s['season_championships'], $s['balance_stat'],
+    foreach ($players as $s) $out .= implode(' | ', [$s['player'], $num($s['points']), '#' . (1 + count(array_filter($players, fn($o) => $o['points'] > $s['points']))), $s['bracelets'], $s['major_bracelets'], $s['season_championships'], $s['balance_stat'],
         $s['nights_attended'], $s['major_nights_attended'], $pct($s['bracelet_rate']), $s['hosted_nights'], $s['won_as_host'], $pct($s['host_win_rate']),
         $s['last_hosted'] ?? 'never', $s['events_since_hosting'], $data['projections_available'] ? $pct($s['projection_accuracy']) . " ({$s['accurate_projections']}/{$s['projection_checks']})" : 'unavailable']) . "\n";
     $out .= "Crowns count completed seasons only. Balance = non-major bracelets + 2 x major bracelets + 2 x crowns.\n";
@@ -106,7 +106,7 @@ function gopt_free_answer(array $config, array $history, ?callable $request = nu
     ];
     $options = ['instructions' => $instructions, 'max_output_tokens' => (int)($config['free_max_output_tokens'] ?? 8000)];
     // Reasoning models take an effort setting; older models reject it.
-    if (preg_match('/^(gpt-[5-9]|o\d)/', $config['model'])) $options['reasoning'] = ['effort' => $config['free_reasoning_effort'] ?? 'low'];
+    if (preg_match('/^(gpt-[5-9]|o\d)/', $config['model'])) $options['reasoning'] = ['effort' => $config['free_reasoning_effort'] ?? 'medium'];
     $python = false; $sources = [];
     for ($round = 0; $round < 3; $round++) {
         $tools = array_values($available);

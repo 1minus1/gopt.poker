@@ -10,8 +10,8 @@ try {
     $data = gopt_free_data($rows, []);
     $book = gopt_free_record_book($data, gopt_chat_rules());
     check(count($data['nights']) === count(gopt_chat_nights($rows)) && count($data['tournaments']) === count($rows), 'Complete history');
-    foreach (gopt_chat_stats($rows) as $s) {
-        check(str_contains($book, "\n{$s['player']} | " . number_format($s['points'], 2, '.', '') . " | {$s['bracelets']} | {$s['major_bracelets']} | "), 'Official totals for ' . $s['player']);
+    foreach (gopt_chat_stats($rows) as $rank => $s) { // Sorted by points.
+        check(str_contains($book, "\n{$s['player']} | " . number_format($s['points'], 2, '.', '') . ' | #' . ($rank + 1) . " | {$s['bracelets']} | {$s['major_bracelets']} | "), 'Official totals for ' . $s['player']);
         $won = count(array_filter($data['nights'], fn($n) => $n['winner'] === $s['player']));
         $points = array_sum(array_map(fn($n) => $n['points'][$s['player']] ?? 0, $data['nights']));
         check($won === $s['bracelets'] && abs($points - $s['points']) < 0.001, 'Night records add up to the totals for ' . $s['player']);
@@ -28,7 +28,7 @@ try {
 
     $result = gopt_free_answer($config, $ask('Who is best?'), $play([$say('**Siri**, for me.')]));
     check($result['answer'] === 'Siri, for me.' && !$result['used_python'] && count($requests) === 1, 'Simple answers take one call');
-    check($requests[0]['reasoning'] === ['effort' => 'low'] && !in_array('code_interpreter', array_column($requests[0]['tools'], 'type'), true), 'No sandbox unless asked for');
+    check($requests[0]['reasoning'] === ['effort' => 'medium'] && !in_array('code_interpreter', array_column($requests[0]['tools'], 'type'), true), 'No sandbox unless asked for');
 
     $result = gopt_free_answer($config, $ask('Longest streak?'), $play([$call('run_python'), $say('Four.')]));
     check($result['used_python'] && $requests[1]['tools'][0]['type'] === 'code_interpreter' && $requests[0]['instructions'] === $requests[1]['instructions'], 'Python on request');
