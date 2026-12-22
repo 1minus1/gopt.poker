@@ -34,7 +34,7 @@ put credentials in Git, public files, JavaScript, or an upload form.
 return [
     'enabled' => true,
     'api_key' => 'YOUR_OPENAI_API_KEY',
-    'model' => 'gpt-4.1-mini',
+    'model' => 'gpt-6-luna',
     'ip_per_minute' => 0,
     'ip_per_day' => 50,
     'daily_tokens' => 0,
