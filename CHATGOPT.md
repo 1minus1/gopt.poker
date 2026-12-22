@@ -6,6 +6,26 @@ to the launch keynote. Standings remain at `index.html`. `/api/chat`
 uses the OpenAI Responses API through PHP cURL. Requires PHP 8.1+, cURL, DOM,
 HTTPS on production, and a separately billed OpenAI API project.
 
+## How questions are answered
+
+`api/chat-free.php` answers questions as one conversation. The AI reads the complete
+history, official standings and published rules (about 80 KB) with every question and
+writes its own answer. It can switch on the hosted Python sandbox for calculations, or
+the Miley Cyrus web search, only when needed. Off-topic parts are skipped instead of
+refusing the whole message. There is no separate topic classifier or output gate.
+
+It uses `gpt-6.1-terra` with low reasoning. Private config keys: `free_model`,
+`free_reasoning_effort`, `free_max_output_tokens`. At OpenAI's December 2026 prices a
+plain question costs up to about 4 cents and a calculation 5 to 14 cents, so the $5 cap
+covers roughly 40 to 60 calculations a month.
+
+The earlier version, described under "Scope and calculations", still handles Consult the
+Matrix. To use it for everything again, set `'engine' => 'classic'` in the private config.
+
+`php tools/test-chat-compare.php` tests the conversational version without AI calls.
+`tools/chat-compare/server.php` is a local page that asks both versions side by side,
+and `tools/chat-compare/run.php` runs a fixed question set. Both cost real money.
+
 ## Private configuration
 
 The agreed monthly API spending cap is **$5**. Create a dedicated ChatGOPT
@@ -34,7 +54,7 @@ put credentials in Git, public files, JavaScript, or an upload form.
 return [
     'enabled' => true,
     'api_key' => 'YOUR_OPENAI_API_KEY',
-    'model' => 'gpt-4.1-mini',
+    'model' => 'gpt-6-luna',
     'ip_per_minute' => 0,
     'ip_per_day' => 50,
     'daily_tokens' => 0,
@@ -80,7 +100,7 @@ The local cap is deliberately conservative and may reject a call early when its
 worst-case reservation will not fit. Do not delete the usage store to reset quotas
 unless you intend to reset the site's allowance.
 
-## Scope and calculations
+## Scope and calculations (classic version)
 
 Each question is classified before answer generation. The classifier enumerates unrelated requested topics before selecting a route, so a mixed GOPT/unrelated request is rejected as a whole. Cataloged major names are explicitly recognized as GOPT. Classifier and table-query sampling use temperature zero. Out-of-scope or mixed-topic
 requests receive one fixed refusal. Accepted questions use only current canonical

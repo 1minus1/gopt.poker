@@ -11,8 +11,9 @@ function gopt_chat_standings_schema(?array $fields=null): array {
         'season'=>$str,'major_name'=>$str,'players'=>['type'=>'array','items'=>$str,'maxItems'=>20,'description'=>'Only players explicitly named in the question or a referenced follow-up. Empty array for a leaderboard. NEVER guess winning names before querying.'],
         'sort_by'=>['type'=>'string','enum'=>array_merge([''],gopt_chat_standings_fields())],
         'descending'=>['type'=>'boolean'],'limit'=>['type'=>'integer','description'=>'Highest/most/best/lowest requests: 1, even when including all ties. Top three: 3. Only a request for every row: 0. include_ties extends the cutoff, NEVER set 0 just to include ties.'],'include_ties'=>['type'=>'boolean'],
-        'columns'=>['type'=>'array','minItems'=>1,'maxItems'=>12,'items'=>gopt_chat_object(['field'=>['type'=>'string','enum'=>$fields??gopt_chat_standings_fields(), 'description'=>'bracelets = night wins; major_bracelets = major night wins; crowns = completed season championships, NEVER night bracelets; points = official rounded point totals'],'key'=>['type'=>'string','minLength'=>1,'maxLength'=>41]])],
         'format'=>['type'=>'string','enum'=>['text','json_array','json_object']],
+        // Keep columns last: gpt-6-luna can pad with endless whitespace after a mid-object array.
+        'columns'=>['type'=>'array','minItems'=>1,'maxItems'=>12,'items'=>gopt_chat_object(['field'=>['type'=>'string','enum'=>$fields??gopt_chat_standings_fields(), 'description'=>'bracelets = night wins; major_bracelets = major night wins; crowns = completed season championships, NEVER night bracelets; points = official rounded point totals'],'key'=>['type'=>'string','minLength'=>1,'maxLength'=>41]])],
     ]);
 }
 function gopt_chat_standings_query(array $rows,array $q,?array $matrices=null): array {

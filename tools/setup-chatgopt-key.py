@@ -13,8 +13,8 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT.parent / 'gopt-chat-config.php'
-LIMITS = {'enabled': True, 'api_key': '', 'model': 'gpt-4.1-mini',
-          'ip_per_minute': 0, 'ip_per_day': 25,
+LIMITS = {'enabled': True, 'api_key': '', 'model': 'gpt-6-luna',
+          'ip_per_minute': 0, 'ip_per_day': 50,
           'daily_tokens': 0, 'monthly_tokens': 0,
           'max_output_tokens': 1600}
 

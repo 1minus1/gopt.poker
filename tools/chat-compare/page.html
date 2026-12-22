@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGOPT: classic vs. conversational</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/chat.css" />
+  <style>
+    .chat-page { max-width: 1200px; }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-bottom: 1.2rem; }
+    .columns h2 { margin: 0; padding: 1rem 1.2rem 0; font-size: 1.1rem; }
+    .chat-log { max-height: 60vh; }
+    .meta { color: #555; font-size: .75rem !important; margin-top: .6rem !important; }
+    @media (max-width: 750px) { .columns { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="chat-page">
+    <div class="chat-heading"><h1>Classic vs. conversational</h1><p>Each question goes to both versions. Each one remembers its own conversation.</p></div>
+    <div class="columns">
+      <section class="chat-shell"><h2>Classic</h2><div class="chat-log" id="old" role="log" aria-label="Classic"></div></section>
+      <section class="chat-shell"><h2>Conversational</h2><div class="chat-log" id="new" role="log" aria-label="Conversational"></div></section>
+    </div>
+    <form id="chat-form" class="chat-shell">
+      <label for="question">Your question</label>
+      <div class="chat-compose"><textarea id="question" rows="2" maxlength="1800" required></textarea><button id="chat-send">Ask both</button><button id="clear" type="button">Start over</button></div>
+      <p id="chat-status" role="status">Ready.</p>
+    </form>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    let chats = { old: [], new: [] };
+    function add(engine, who, text, meta) {
+      const box = document.createElement('article');
+      box.className = 'chat-message' + (who === 'You' ? ' chat-user' : '');
+      for (const [tag, value, cls] of [['h2', who], ['p', text], ['p', meta, 'meta']]) {
+        if (!value) continue;
+        const el = document.createElement(tag); el.textContent = value; if (cls) el.className = cls; box.append(el);
+      }
+      $(engine).append(box); $(engine).scrollTop = $(engine).scrollHeight;
+    }
+    async function ask(engine, text) {
+      const messages = [...chats[engine].slice(-8), { role: 'user', content: text }];
+      add(engine, 'You', text);
+      try {
+        const response = await fetch('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ engine, messages }) });
+        const data = await response.json();
+        const meta = data.seconds === undefined ? '' : `${data.model} · ${data.seconds} seconds · ${data.tokens.toLocaleString()} tokens${data.used_python ? ' · ran Python' : ''}`;
+        add(engine, 'ChatGOPT', data.answer || `Error: ${data.error}`, meta);
+        if (data.answer && !data.rejected) chats[engine] = [...messages, { role: 'assistant', content: data.answer }];
+      } catch { add(engine, 'ChatGOPT', 'Error: no answer came back.'); }
+    }
+    $('chat-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const text = $('question').value.trim();
+      if (!text || $('chat-send').disabled) return;
+      $('question').value = ''; $('chat-send').disabled = $('clear').disabled = true; $('chat-status').textContent = 'Asking both…';
+      await Promise.all([ask('old', text), ask('new', text)]);
+      $('chat-send').disabled = $('clear').disabled = false; $('chat-status').textContent = 'Ready.'; $('question').focus();
+    });
+    $('question').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('chat-form').requestSubmit(); } });
+    $('clear').addEventListener('click', () => { chats = { old: [], new: [] }; $('old').replaceChildren(); $('new').replaceChildren(); });
+  </script>
+</body>
+</html>
