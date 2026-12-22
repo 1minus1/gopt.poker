@@ -70,7 +70,8 @@ function gopt_matrix_date_is_valid(string $dateText): bool
 
 function gopt_matrix_date_is_editable(string $dateText): bool
 {
-    return gopt_matrix_date_is_valid($dateText) && strcmp($dateText, gopt_eastern_today_key()) > 0;
+    // Event-day responses stay open; only dates before today (Eastern) are closed.
+    return gopt_matrix_date_is_valid($dateText) && strcmp($dateText, gopt_eastern_today_key()) >= 0;
 }
 
 function gopt_history_event_date_ids(): array

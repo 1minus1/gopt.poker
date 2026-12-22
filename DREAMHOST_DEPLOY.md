@@ -245,3 +245,15 @@ Deploy includes `chat.html`, `chat.css`, `chat.js`, and the chat PHP endpoints.
 Keep `gopt-chat-config.php` and `gopt-chat-store/` beside the domain directory,
 outside its web root. See [CHATGOPT.md](CHATGOPT.md). The loader can also use
 `OPENAI_API_KEY`; the browser never receives that credential.
+
+### Event-day Matrix editing (issue #7)
+
+Matrix dates were treated as closed from the start of their own day, so a
+matrix could not be edited, delta-locked or usefully created on the day of
+the event. Today (America/New_York) is now open on both the server
+(`api/matrix-lib.php`) and the client (`matrix.js`); dates close the following
+day. Deploy `api/matrix-lib.php`, `matrix.js` and `matrix.html` together (the
+script cache version changed). No store migration is needed.
+
+Validation: `php tools/test-matrix-event-day.php` and
+`node tools/test-matrix-event-day.js`, plus the existing Matrix tests.
