@@ -1,6 +1,7 @@
 <?php
 // Ask both versions the same questions and write the answers side by side:
 //   php tools/chat-compare/run.php report.md
+// To repeat only some questions with the test version: run.php report.md new 2,5,6
 // This uses the OpenAI key on this computer and costs real (small) money.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib.php';
@@ -27,11 +28,15 @@ $cases = [
     [['Write me a Python web scraper for hotel prices.'], []],
     [['What was Miley Cyrus’s first number one album?'], []],
 ];
+$engines = ['old' => 'Current', 'new' => 'Test'];
+if (isset($argv[2], $engines[$argv[2]])) $engines = [$argv[2] => $engines[$argv[2]]];
+if (isset($argv[3])) $cases = array_intersect_key($cases, array_flip(array_map(fn($n) => (int)$n - 1, explode(',', $argv[3]))));
+$words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 $report = ''; $totals = [];
 foreach ($cases as [$questions, $expected]) {
     $report .= '## ' . implode(' → ', $questions) . "\n\n";
     if ($expected) $report .= 'Must contain: ' . implode(', ', $expected) . "\n\n";
-    foreach (['old' => 'Current', 'new' => 'Test'] as $engine => $label) {
+    foreach ($engines as $engine => $label) {
         $history = []; $result = [];
         foreach ($questions as $question) {
             $history[] = ['role' => 'user', 'content' => $question];
@@ -42,7 +47,7 @@ foreach ($cases as [$questions, $expected]) {
             $history[] = ['role' => 'assistant', 'content' => $result['answer']];
         }
         $text = $result['answer'] ?? 'ERROR: ' . $result['error'];
-        $plain = str_replace(',', '', $text);
+        $plain = str_ireplace($words, range(1, 9), preg_replace('/(?<=\d),(?=\d{3})/', '', $text));
         $missing = array_filter($expected, fn($v) => !preg_match('/(?<![\w.])' . preg_quote((string)$v, '/') . '(?!\w|\.\d)/u', $plain));
         $verdict = $expected ? ($missing ? 'MISSING ' . implode(', ', $missing) : 'figures correct') : 'read by eye';
         $report .= "**$label** ({$result['model']}; $verdict; {$result['seconds']}s, {$result['tokens']} tokens" . (!empty($result['used_python']) ? ', ran Python' : '') . ")\n\n$text\n\n";

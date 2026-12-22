@@ -40,6 +40,10 @@ try {
     $result = gopt_free_answer($config, $ask('Miley?'), $play([$call('search_miley'), $say('A fact [1].')]), $miley);
     check($result['sources'][0]['citation'] === 1 && count($requests) === 2, 'Miley Cyrus sources are kept');
 
+    $broken = function () { throw new GoptHistoryException('No sources', 503); };
+    $result = gopt_free_answer($config, $ask('Bracelets and weather?'), $play([$call('search_miley'), $say('31.')]), $broken);
+    check($result['answer'] === '31.', 'A failed web search does not lose the answer');
+
     $result = gopt_free_answer(array_replace($config, ['model' => 'gpt-4.1-mini']), $ask('Long'), $play([$say(str_repeat('é', 5000))]));
     check(!isset($requests[0]['reasoning']) && strlen($result['answer']) <= 7000 && mb_check_encoding($result['answer'], 'UTF-8'), 'Older models and long answers');
     echo 'PASS: record book matches official totals, tool flow, answer limits. Record book is ' . number_format(strlen($book)) . " bytes.\n";
